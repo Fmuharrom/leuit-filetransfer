@@ -87,6 +87,12 @@ npm run icon
 
 ---
 
+## Development & Transparency
+
+**Leuit FileTransfer** was built using **AI-assisted development** (*human-directed architecture, iterative debugging, and end-to-end verification on real Windows 11, iOS & Android hardware*). All source code is open for inspection, auditing, and contribution under the MIT License.
+
+---
+
 ## License
 
 Released as open source under the [MIT License](LICENSE).
