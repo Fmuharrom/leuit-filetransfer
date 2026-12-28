@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """
-Generate high-resolution assets/icon.png and multi-size Windows assets/icon.ico
-matching assets/icon.svg using Pillow (no external native SVG deps required).
+Generate high-resolution assets/icon.png (512x512) and multi-size Windows
+assets/icon.ico (16-256px) matching assets/icon.svg pixel-for-pixel:
+matte dark slate/navy squircle with unified Cyan -> Royal Blue horizontal
+gradient across left/right wireless wave arcs and bidirectional arrows
+(upper <-, lower ->).
 """
 
 import math
@@ -20,41 +23,35 @@ def lerp_color(c1, c2, t):
     return tuple(int(c1[i] + (c2[i] - c1[i]) * t) for i in range(len(c1)))
 
 
+def sample_stops(stops, t):
+    t = max(0.0, min(1.0, t))
+    for i in range(len(stops) - 1):
+        p0, c0 = stops[i]
+        p1, c1 = stops[i + 1]
+        if p0 <= t <= p1:
+            local_t = (t - p0) / (p1 - p0) if p1 > p0 else 0.0
+            return lerp_color(c0, c1, local_t)
+    return stops[-1][1]
+
+
 def make_diagonal_gradient(w, h, stops):
-    """stops: list of (pos, (r, g, b, a))"""
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     px = img.load()
     denom = float((w - 1) + (h - 1))
     for y in range(h):
         for x in range(w):
-            t = (x + y) / denom
-            # Find surrounding stops
-            col = stops[-1][1]
-            for i in range(len(stops) - 1):
-                p0, c0 = stops[i]
-                p1, c1 = stops[i + 1]
-                if p0 <= t <= p1:
-                    local_t = (t - p0) / (p1 - p0) if p1 > p0 else 0.0
-                    col = lerp_color(c0, c1, local_t)
-                    break
-            px[x, y] = col
+            px[x, y] = sample_stops(stops, (x + y) / denom)
     return img
 
 
-def make_radial_glow(w, h, center_color, radius_ratio=0.48):
+def make_horizontal_gradient(w, h, x_start, x_end, stops):
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    cx, cy = w / 2.0, h / 2.0
-    max_r = min(w, h) * radius_ratio
     px = img.load()
+    span = float(x_end - x_start)
+    row_colors = [sample_stops(stops, (x - x_start) / span) for x in range(w)]
     for y in range(h):
-        dy = y - cy
         for x in range(w):
-            dx = x - cx
-            dist = math.sqrt(dx * dx + dy * dy)
-            if dist < max_r:
-                t = 1.0 - (dist / max_r)
-                alpha = int(center_color[3] * (t * t))
-                px[x, y] = (center_color[0], center_color[1], center_color[2], alpha)
+            px[x, y] = row_colors[x]
     return img
 
 
@@ -71,137 +68,117 @@ def draw_round_line(draw, p1, p2, width, fill=255):
         draw.ellipse([px - r, py - r, px + r, py + r], fill=fill)
 
 
-def build_icon():
-    s = SIZE / 512.0  # Scale factor = 2.0
+def draw_arc_from_endpoints(draw, p1, p2, radius, sweep_cw, width, fill=255):
+    """Draw a smooth circular arc connecting p1 and p2 with true round caps."""
+    x1, y1 = p1
+    x2, y2 = p2
+    dx = x2 - x1
+    dy = y2 - y1
+    d = math.hypot(dx, dy)
+    if d == 0 or d > 2 * radius:
+        return
+    mx, my = (x1 + x2) / 2.0, (y1 + y2) / 2.0
+    h = math.sqrt(max(0.0, radius * radius - (d / 2.0) ** 2))
+    # Perpendicular unit vector
+    ux, uy = -dy / d, dx / d
+    # Choose center side to match SVG A-command sweep flag
+    if sweep_cw:
+        cx, cy = mx + ux * h, my + uy * h
+    else:
+        cx, cy = mx - ux * h, my - uy * h
 
-    # 1. Squircle background mask
+    a1 = math.degrees(math.atan2(y1 - cy, x1 - cx))
+    a2 = math.degrees(math.atan2(y2 - cy, x2 - cx))
+
+    # Build polyline of points along the shorter/matching arc direction
+    if sweep_cw:
+        diff = (a2 - a1) % 360.0
+        angles = [a1 + diff * (i / 160.0) for i in range(161)]
+    else:
+        diff = (a1 - a2) % 360.0
+        angles = [a1 - diff * (i / 160.0) for i in range(161)]
+
+    pts = [(cx + radius * math.cos(math.radians(a)), cy + radius * math.sin(math.radians(a))) for a in angles]
+    draw.line(pts, fill=fill, width=width, joint="curve")
+    r = width / 2.0
+    for px, py in (pts[0], pts[-1]):
+        draw.ellipse([px - r, py - r, px + r, py + r], fill=fill)
+
+
+def build_icon():
+    s = SIZE / 512.0
+
+    # 1. Matte dark slate/navy squircle background
     bg_mask = Image.new("L", (SIZE, SIZE), 0)
     bg_draw = ImageDraw.Draw(bg_mask)
-    bg_draw.rounded_rectangle(
-        [20 * s, 20 * s, 492 * s, 492 * s],
-        radius=112 * s,
-        fill=255,
-    )
+    bg_draw.rounded_rectangle([20 * s, 20 * s, 492 * s, 492 * s], radius=116 * s, fill=255)
 
     bg_grad = make_diagonal_gradient(
         SIZE,
         SIZE,
         [
-            (0.0, (0x1E, 0x29, 0x3B, 255)),
-            (0.55, (0x14, 0x1C, 0x2B, 255)),
-            (1.0, (0x0B, 0x11, 0x1D, 255)),
+            (0.0, (0x22, 0x2B, 0x3B, 255)),
+            (0.52, (0x19, 0x21, 0x30, 255)),
+            (1.0, (0x12, 0x18, 0x24, 255)),
         ],
     )
     canvas = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     canvas.paste(bg_grad, (0, 0), bg_mask)
 
-    # Ambient center glow clipped to squircle
-    ambient = make_radial_glow(SIZE, SIZE, (0x00, 0xE5, 0xFF, 48), radius_ratio=0.45)
-    ambient_clipped = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
-    ambient_clipped.paste(ambient, (0, 0), bg_mask)
-    canvas = Image.alpha_composite(canvas, ambient_clipped)
-
-    # Subtle squircle rim border
+    # Subtle soft rim border
     border_mask = Image.new("L", (SIZE, SIZE), 0)
     bdraw = ImageDraw.Draw(border_mask)
-    bdraw.rounded_rectangle(
-        [20 * s, 20 * s, 492 * s, 492 * s],
-        radius=112 * s,
-        outline=255,
-        width=int(6 * s),
-    )
+    bdraw.rounded_rectangle([20 * s, 20 * s, 492 * s, 492 * s], radius=116 * s, outline=255, width=max(1, int(3 * s)))
     border_grad = make_diagonal_gradient(
         SIZE,
         SIZE,
         [
-            (0.0, (0x33, 0x41, 0x55, 230)),
-            (0.5, (0x1E, 0x29, 0x3B, 140)),
-            (1.0, (0x00, 0xE5, 0xFF, 110)),
+            (0.0, (0x33, 0x41, 0x55, 115)),
+            (1.0, (0x0B, 0x11, 0x1D, 150)),
         ],
     )
     canvas = Image.alpha_composite(canvas, apply_gradient_to_mask(border_mask, border_grad))
 
-    # Neon gradient layer
-    neon_grad = make_diagonal_gradient(
+    # 2. Unified left-to-right Neon Gradient (Cyan -> Sky Blue -> Royal Blue)
+    neon_grad = make_horizontal_gradient(
         SIZE,
         SIZE,
+        115 * s,
+        397 * s,
         [
             (0.0, (0x00, 0xE5, 0xFF, 255)),
+            (0.48, (0x1A, 0xA3, 0xFF, 255)),
             (1.0, (0x29, 0x62, 0xFF, 255)),
         ],
     )
 
-    # 2. QR Corner Brackets
-    qr_mask = Image.new("L", (SIZE, SIZE), 0)
-    qdraw = ImageDraw.Draw(qr_mask)
-    bw = int(10 * s)
-    r = 16 * s
+    # 3. Draw wireless wave arcs & bidirectional arrows into single mask (matches SVG)
+    sym_mask = Image.new("L", (SIZE, SIZE), 0)
+    d = ImageDraw.Draw(sym_mask)
 
-    corners = [
-        # (corner_x, corner_y, dx, dy)
-        (118 * s, 118 * s, 1, 1),
-        (394 * s, 118 * s, -1, 1),
-        (118 * s, 394 * s, 1, -1),
-        (394 * s, 394 * s, -1, -1),
-    ]
-    arm = 46 * s
-    for cx, cy, dx, dy in corners:
-        p_vert_end = (cx, cy + dy * arm)
-        p_vert_corner = (cx, cy + dy * r)
-        p_horiz_corner = (cx + dx * r, cy)
-        p_horiz_end = (cx + dx * arm, cy)
-        draw_round_line(qdraw, p_vert_end, p_vert_corner, bw)
-        draw_round_line(qdraw, p_horiz_corner, p_horiz_end, bw)
-        draw_round_line(qdraw, p_vert_corner, p_horiz_corner, bw)
+    # Left outer & inner arcs (curving outward left)
+    draw_arc_from_endpoints(d, (164 * s, 148 * s), (164 * s, 364 * s), 140 * s, sweep_cw=False, width=int(18 * s))
+    draw_arc_from_endpoints(d, (192 * s, 178 * s), (192 * s, 334 * s), 104 * s, sweep_cw=False, width=int(17 * s))
 
-    qr_layer = apply_gradient_to_mask(qr_mask, neon_grad)
-    qr_alpha = qr_layer.split()[3].point(lambda a: int(a * 0.58))
-    qr_layer.putalpha(qr_alpha)
-    canvas = Image.alpha_composite(canvas, qr_layer)
+    # Right inner & outer arcs (curving outward right)
+    draw_arc_from_endpoints(d, (320 * s, 178 * s), (320 * s, 334 * s), 104 * s, sweep_cw=True, width=int(17 * s))
+    draw_arc_from_endpoints(d, (348 * s, 148 * s), (348 * s, 364 * s), 140 * s, sweep_cw=True, width=int(18 * s))
 
-    # 3. Concentric Wireless Signal Arcs
-    arc_mask = Image.new("L", (SIZE, SIZE), 0)
-    adraw = ImageDraw.Draw(arc_mask)
-    cx = cy = 256 * s
-    for radius, width, start_end_list in [
-        (120 * s, int(8 * s), [(210, 290), (330, 50), (90, 170)]),
-        (156 * s, int(6 * s), [(225, 275), (345, 35), (105, 155)]),
-    ]:
-        bbox = [cx - radius, cy - radius, cx + radius, cy + radius]
-        for start_deg, end_deg in start_end_list:
-            adraw.arc(bbox, start=start_deg, end=end_deg, fill=200 if radius < 130 * s else 120, width=width)
+    # Upper arrow (pointing LEFT <-)
+    aw = int(20 * s)
+    draw_round_line(d, (294 * s, 218 * s), (218 * s, 218 * s), aw)
+    draw_round_line(d, (244 * s, 190 * s), (214 * s, 218 * s), aw)
+    draw_round_line(d, (214 * s, 218 * s), (244 * s, 246 * s), aw)
 
-    arc_layer = apply_gradient_to_mask(arc_mask, neon_grad)
-    arc_glow = arc_layer.filter(ImageFilter.GaussianBlur(radius=8 * s))
-    canvas = Image.alpha_composite(canvas, arc_glow)
-    canvas = Image.alpha_composite(canvas, arc_layer)
+    # Lower arrow (pointing RIGHT ->)
+    draw_round_line(d, (218 * s, 294 * s), (294 * s, 294 * s), aw)
+    draw_round_line(d, (268 * s, 266 * s), (298 * s, 294 * s), aw)
+    draw_round_line(d, (298 * s, 294 * s), (268 * s, 322 * s), aw)
 
-    # 4. Bidirectional Transfer Arrows
-    arrow_mask = Image.new("L", (SIZE, SIZE), 0)
-    aw = int(24 * s)
-    ad = ImageDraw.Draw(arrow_mask)
-
-    # Upper arrow (pointing right)
-    draw_round_line(ad, (176 * s, 226 * s), (330 * s, 226 * s), aw)
-    draw_round_line(ad, (284 * s, 180 * s), (336 * s, 226 * s), aw)
-    draw_round_line(ad, (336 * s, 226 * s), (284 * s, 272 * s), aw)
-
-    # Lower arrow (pointing left)
-    draw_round_line(ad, (336 * s, 286 * s), (182 * s, 286 * s), aw)
-    draw_round_line(ad, (228 * s, 240 * s), (176 * s, 286 * s), aw)
-    draw_round_line(ad, (176 * s, 286 * s), (228 * s, 332 * s), aw)
-
-    arrow_layer = apply_gradient_to_mask(arrow_mask, neon_grad)
-    arrow_glow = arrow_layer.filter(ImageFilter.GaussianBlur(radius=14 * s))
-    canvas = Image.alpha_composite(canvas, arrow_glow)
-    canvas = Image.alpha_composite(canvas, arrow_layer)
-
-    # Center micro-dot highlight
-    dot_layer = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
-    ddraw = ImageDraw.Draw(dot_layer)
-    dr = 10 * s
-    ddraw.ellipse([cx - dr, cy - dr, cx + dr, cy + dr], fill=(0xF1, 0xF5, 0xF9, 242))
-    canvas = Image.alpha_composite(canvas, dot_layer)
+    sym_layer = apply_gradient_to_mask(sym_mask, neon_grad)
+    sym_glow = sym_layer.filter(ImageFilter.GaussianBlur(radius=9 * s))
+    canvas = Image.alpha_composite(canvas, sym_glow)
+    canvas = Image.alpha_composite(canvas, sym_layer)
 
     # Export 512x512 PNG
     png_512 = canvas.resize((512, 512), Image.Resampling.LANCZOS)

@@ -1,77 +1,54 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Leuit FileTransfer Icon">
   <defs>
-    <!-- Dark Navy Squircle Background -->
+    <!-- Matte Dark Slate/Navy Squircle Background -->
     <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#1E293B"/>
-      <stop offset="55%" stop-color="#141C2B"/>
-      <stop offset="100%" stop-color="#0B111D"/>
+      <stop offset="0%" stop-color="#222B3B"/>
+      <stop offset="52%" stop-color="#192130"/>
+      <stop offset="100%" stop-color="#121824"/>
     </linearGradient>
 
-    <!-- Subtle Rim Highlight -->
+    <!-- Subtle Soft Inner Rim -->
     <linearGradient id="borderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#334155" stop-opacity="0.9"/>
-      <stop offset="50%" stop-color="#1E293B" stop-opacity="0.5"/>
-      <stop offset="100%" stop-color="#00E5FF" stop-opacity="0.35"/>
+      <stop offset="0%" stop-color="#334155" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#0B111D" stop-opacity="0.6"/>
     </linearGradient>
 
-    <!-- Primary Leuit Neon Gradient -->
-    <linearGradient id="neonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+    <!-- Unified Left-to-Right Neon Gradient (Cyan -> Sky Blue -> Royal Blue) -->
+    <linearGradient id="neonGrad" x1="115" y1="256" x2="397" y2="256" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#00E5FF"/>
+      <stop offset="48%" stop-color="#1AA3FF"/>
       <stop offset="100%" stop-color="#2962FF"/>
     </linearGradient>
 
-    <!-- Reverse Neon Gradient for Symmetry -->
-    <linearGradient id="neonGradRev" x1="100%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#00E5FF"/>
-      <stop offset="100%" stop-color="#2962FF"/>
-    </linearGradient>
-
-    <!-- Soft Glow Filter -->
-    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="10" result="blur"/>
+    <!-- Subtle Ambient Glow -->
+    <filter id="glow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="7" result="blur"/>
       <feMerge>
         <feMergeNode in="blur"/>
         <feMergeNode in="SourceGraphic"/>
       </feMerge>
     </filter>
-
-    <!-- Center Radial Ambient Glow -->
-    <radialGradient id="ambient" cx="50%" cy="50%" r="48%">
-      <stop offset="0%" stop-color="#00E5FF" stop-opacity="0.18"/>
-      <stop offset="60%" stop-color="#2962FF" stop-opacity="0.08"/>
-      <stop offset="100%" stop-color="#0B111D" stop-opacity="0"/>
-    </radialGradient>
   </defs>
 
-  <!-- Squircle Container -->
-  <rect x="20" y="20" width="472" height="472" rx="112" ry="112" fill="url(#bgGrad)" stroke="url(#borderGrad)" stroke-width="6"/>
-  <rect x="28" y="28" width="456" height="456" rx="104" ry="104" fill="url(#ambient)"/>
+  <!-- Squircle Container (transparent outside) -->
+  <rect x="20" y="20" width="472" height="472" rx="116" ry="116" fill="url(#bgGrad)" stroke="url(#borderGrad)" stroke-width="3"/>
 
-  <!-- Subtle QR Corner Brackets (Wireless / QR Pairing Concept) -->
-  <g stroke="url(#neonGrad)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0.55">
-    <path d="M 118 164 L 118 134 Q 118 118 134 118 L 164 118"/>
-    <path d="M 348 118 L 378 118 Q 394 118 394 134 L 394 164"/>
-    <path d="M 118 348 L 118 378 Q 118 394 134 394 L 164 394"/>
-    <path d="M 348 394 L 378 394 Q 394 394 394 378 L 394 348"/>
+  <!-- Symmetrical Wireless Waves & Bidirectional Arrows -->
+  <g fill="none" stroke="url(#neonGrad)" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)">
+    <!-- Left Wireless Arcs (Outer & Inner) -->
+    <path d="M 164 148 A 140 140 0 0 0 164 364" stroke-width="18"/>
+    <path d="M 192 178 A 104 104 0 0 0 192 334" stroke-width="17"/>
+
+    <!-- Right Wireless Arcs (Inner & Outer) -->
+    <path d="M 320 178 A 104 104 0 0 1 320 334" stroke-width="17"/>
+    <path d="M 348 148 A 140 140 0 0 1 348 364" stroke-width="18"/>
+
+    <!-- Upper Arrow (pointing LEFT <-) -->
+    <path d="M 294 218 L 218 218" stroke-width="20"/>
+    <path d="M 244 190 L 214 218 L 244 246" stroke-width="20"/>
+
+    <!-- Lower Arrow (pointing RIGHT ->) -->
+    <path d="M 218 294 L 294 294" stroke-width="20"/>
+    <path d="M 268 266 L 298 294 L 268 322" stroke-width="20"/>
   </g>
-
-  <!-- Concentric Wireless Signal Arcs -->
-  <g fill="none" stroke-linecap="round" filter="url(#glow)">
-    <circle cx="256" cy="256" r="118" stroke="url(#neonGrad)" stroke-width="8" stroke-dasharray="110 75" stroke-dashoffset="30" opacity="0.7"/>
-    <circle cx="256" cy="256" r="154" stroke="url(#neonGradRev)" stroke-width="6" stroke-dasharray="70 172" stroke-dashoffset="85" opacity="0.38"/>
-  </g>
-
-  <!-- Symmetrical Bidirectional Transfer Arrows -->
-  <g fill="none" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)">
-    <!-- Upper arrow (Right -> Transfer to PC) -->
-    <path d="M 176 228 L 330 228" stroke="url(#neonGrad)" stroke-width="24"/>
-    <path d="M 284 182 L 336 228 L 284 274" stroke="url(#neonGrad)" stroke-width="24"/>
-
-    <!-- Lower arrow (Left -> Seamless Wireless Sync) -->
-    <path d="M 336 284 L 182 284" stroke="url(#neonGradRev)" stroke-width="24" opacity="0.92"/>
-    <path d="M 228 238 L 176 284 L 228 330" stroke="url(#neonGradRev)" stroke-width="24" opacity="0.92"/>
-  </g>
-
-  <!-- Center Micro-Dot Highlight -->
-  <circle cx="256" cy="256" r="10" fill="#F1F5F9" opacity="0.95"/>
 </svg>
