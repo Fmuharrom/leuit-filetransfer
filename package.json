@@ -1,0 +1,94 @@
+{
+  "name": "leuit-filetransfer",
+  "version": "1.0.0",
+  "description": "Lightweight Windows 11 local LAN/Wi-Fi file transfer from Android & iOS smartphones via QR code and mobile browser.",
+  "main": "src/main/main.js",
+  "author": "Fmuharrom",
+  "license": "MIT",
+  "homepage": "https://github.com/Fmuharrom/leuit-filetransfer",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Fmuharrom/leuit-filetransfer.git"
+  },
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "server:only": "node src/main/standalone.js",
+    "icon": "python scripts/generate-icon.py",
+    "build:win": "electron-builder --win nsis",
+    "build:msi": "electron-builder --win msi",
+    "build:portable": "electron-builder --win portable",
+    "build:all": "electron-builder --win nsis msi portable",
+    "build:dir": "electron-builder --win --dir"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "multer": "^1.4.5-lts.1",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "electron": "^31.3.1",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.fmuharrom.leuitfiletransfer",
+    "productName": "Leuit FileTransfer",
+    "copyright": "Copyright © 2026 Fmuharrom",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "src/**/*",
+      "assets/icon.png",
+      "assets/icon.ico",
+      "assets/icon.svg",
+      "package.json"
+    ],
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "msi",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "${productName}-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "${productName}-Portable-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Leuit FileTransfer",
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "installerHeaderIcon": "assets/icon.ico"
+    },
+    "msi": {
+      "oneClick": false,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Leuit FileTransfer"
+    }
+  }
+}

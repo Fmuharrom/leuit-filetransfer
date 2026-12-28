@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self';" />
+  <title>Leuit FileTransfer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Custom Draggable Title Bar (Windows 11) -->
+    <header class="titlebar">
+      <div class="brand">
+        <img src="../../assets/icon.svg" alt="Leuit" class="brand-icon" />
+        <span class="brand-name">Leuit <span class="brand-accent">FileTransfer</span></span>
+        <span class="brand-badge">LAN</span>
+      </div>
+      <div class="titlebar-right">
+        <span id="host-label" class="host-label"></span>
+        <select id="lang-select" class="lang-select" title="Language" aria-label="Language"></select>
+      </div>
+    </header>
+
+    <!-- Main 2-Column Content -->
+    <main class="main-grid">
+      <!-- Left Column: QR Pairing Card -->
+      <section class="card qr-panel">
+        <div class="status-row">
+          <div id="status-pill" class="status-pill waiting">
+            <span class="status-dot"></span>
+            <span id="status-text">Waiting for connection...</span>
+          </div>
+          <button id="btn-disconnect" class="btn-disconnect hidden" type="button" title="Disconnect">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path>
+              <line x1="12" y1="2" x2="12" y2="12"></line>
+            </svg>
+            <span id="btn-disconnect-text">Disconnect</span>
+          </button>
+        </div>
+
+        <div class="qr-frame">
+          <img id="qr-image" src="" alt="QR Code Transfer" />
+          <div id="qr-loading" class="qr-loading">Preparing QR...</div>
+        </div>
+
+        <p id="qr-hint" class="qr-hint">Scan the QR code with your Android or iOS camera on the same Wi-Fi network.</p>
+
+        <!-- Local URL Box -->
+        <div class="url-box">
+          <code id="url-text" class="url-text">http://...</code>
+          <button id="btn-copy" class="icon-btn" title="Copy URL">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Network Adapter & Security Row -->
+        <div class="controls-row">
+          <div id="ip-select-wrap" class="select-wrap" title="Select local network adapter (Wi-Fi/LAN)">
+            <select id="ip-select"></select>
+          </div>
+          <button id="btn-refresh-net" class="mini-btn" title="Refresh network adapters">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+            </svg>
+          </button>
+        </div>
+
+        <div class="security-row">
+          <label id="token-label-wrap" class="toggle-label" title="Require a random token on the QR URL">
+            <input type="checkbox" id="token-toggle" checked />
+            <span class="toggle-slider"></span>
+            <span id="token-text" class="toggle-text">Session token enabled</span>
+          </label>
+          <button id="btn-refresh-token" class="link-btn" title="Generate a new token and disconnect old sessions">
+            Refresh Token
+          </button>
+        </div>
+      </section>
+
+      <!-- Right Column: Folder, Active Receiving Progress & Recent Received Files -->
+      <section class="right-column">
+        <!-- Save Folder Card -->
+        <div class="card folder-card">
+          <div class="card-header">
+            <span id="save-folder-label" class="section-title">Destination Folder</span>
+            <button id="btn-change-folder" class="link-btn">Change Folder</button>
+          </div>
+          <div class="folder-row">
+            <div class="folder-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+              </svg>
+            </div>
+            <div id="folder-path" class="folder-path" title="">Downloads</div>
+          </div>
+          <button id="btn-open-folder" class="btn-primary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <line x1="10" y1="14" x2="21" y2="3"></line>
+            </svg>
+            <span id="btn-open-folder-text">Open Destination Folder</span>
+          </button>
+        </div>
+
+        <!-- Real-Time Active Receiving Progress Card (always visible) -->
+        <div id="receiving-card" class="card receiving-card idle">
+          <div class="receiving-top">
+            <span id="receiving-label" class="receiving-label">Ready to receive</span>
+            <span id="receiving-pct" class="receiving-pct">0%</span>
+          </div>
+          <div id="receiving-batch-info" class="receiving-batch-info hidden"></div>
+          <div id="receiving-filename" class="receiving-filename"></div>
+          <div class="receiving-track">
+            <div id="receiving-bar" class="receiving-fill" style="width: 0%"></div>
+          </div>
+          <div class="receiving-bottom">
+            <span id="receiving-bytes">0 B / 0 B</span>
+            <span id="receiving-speed"></span>
+          </div>
+        </div>
+
+        <!-- Received Files History Card -->
+        <div class="card history-card">
+          <div class="card-header">
+            <span class="section-title">
+              <span id="history-title-text">Received Files</span>
+              <span id="file-count" class="count-badge">0</span>
+            </span>
+            <button id="btn-clear-history" class="link-btn muted" disabled>Clear</button>
+          </div>
+
+          <div id="history-list" class="history-list">
+            <div id="empty-state" class="empty-state">
+              <div class="empty-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+              </div>
+              <p id="empty-title" class="empty-title">No files received yet</p>
+              <p id="empty-sub" class="empty-sub">Files sent from your phone will appear here automatically.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Firewall Tip Banner -->
+        <div class="tip-banner">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+          <span id="firewall-tip">If your phone cannot open the URL, allow <strong>Leuit FileTransfer</strong> in Windows Firewall (<em>Private networks</em>).</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast"></div>
+
+  <script src="../shared/i18n.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>

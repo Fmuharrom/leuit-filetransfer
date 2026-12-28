@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B111D" />
+  <title>Leuit FileTransfer</title>
+  <link rel="stylesheet" href="styles.css?v=4.3" />
+</head>
+<body>
+  <div class="page">
+    <!-- Top Header -->
+    <header class="header">
+      <div class="brand">
+        <img src="/assets/icon.svg" alt="Leuit" class="logo" />
+        <div class="brand-text">
+          <h1 class="title">Leuit <span class="accent">FileTransfer</span></h1>
+          <p id="conn-subtitle" class="subtitle">Connecting to PC...</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <select id="lang-select" class="lang-select" title="Language" aria-label="Language"></select>
+        <div class="header-status-row">
+          <div id="conn-badge" class="conn-badge">
+            <span class="dot"></span>
+            <span id="conn-label">LAN</span>
+          </div>
+          <button id="btn-disconnect" class="btn-action-mobile disconnect hidden" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path>
+              <line x1="12" y1="2" x2="12" y2="12"></line>
+            </svg>
+            <span id="btn-disconnect-text">Disconnect</span>
+          </button>
+          <button id="btn-reconnect" class="btn-action-mobile reconnect hidden" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+            </svg>
+            <span id="btn-reconnect-text">Connect</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Transfer Content -->
+    <main class="content">
+      <section id="picker-card" class="card picker-card">
+        <div class="picker-heading">
+          <h2 id="mobile-heading">Send Files to PC</h2>
+          <p id="save-target">Select one or multiple files at once</p>
+        </div>
+
+        <!--
+          Direct native file inputs (NO custom modal / context menu, NO auto-upload):
+          1. Gallery / Photos: accept="image/*,video/*" WITHOUT capture attribute so browsers
+             open the Photo Library directly instead of launching the camera.
+             Note: iOS Safari may still display its own OS-level action sheet ("Photo Library / Take Photo / Choose File");
+             that sheet is controlled by iOS itself and cannot be suppressed by web apps.
+          2. File Manager: explicit non-media extensions + application/* encourages Android Chrome
+             and iOS Safari to prioritize opening the File Manager / Files app directly.
+        -->
+        <input id="input-gallery" type="file" accept="image/*,video/*" multiple hidden />
+        <input id="input-files" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.7z,.txt,.apk,.mp3,.wav,.m4a,.csv,.json,application/*" multiple hidden />
+
+        <div class="source-grid">
+          <button id="btn-gallery" class="source-btn primary" type="button">
+            <div class="source-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
+                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                <polyline points="21 15 16 10 5 21"></polyline>
+              </svg>
+            </div>
+            <div class="source-text">
+              <span id="btn-gallery-title" class="source-title">Gallery / Photos</span>
+              <span id="btn-gallery-desc" class="source-desc">Photos &amp; videos</span>
+            </div>
+          </button>
+
+          <button id="btn-files" class="source-btn secondary" type="button">
+            <div class="source-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+              </svg>
+            </div>
+            <div class="source-text">
+              <span id="btn-files-title" class="source-title">File Manager</span>
+              <span id="btn-files-desc" class="source-desc">PDF, ZIP, APK, docs &amp; more</span>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <!-- Ready to Send Queue & Batch Panel (shown when files are pending) -->
+      <section id="ready-panel" class="card ready-panel hidden">
+        <div class="ready-header">
+          <h3 id="ready-title" class="ready-title">Ready to Send</h3>
+          <span id="ready-batch-badge" class="batch-badge hidden"></span>
+        </div>
+        <p id="ready-summary" class="ready-summary">0 files selected • 0 B</p>
+        <div id="batch-chips" class="batch-chips hidden"></div>
+
+        <div class="batch-options">
+          <label class="batch-size-wrap">
+            <span id="batch-size-label">Batch</span>
+            <select id="batch-size-select" class="batch-size-select">
+              <option value="25">25</option>
+              <option value="50" selected>50</option>
+              <option value="100">100</option>
+            </select>
+          </label>
+          <label class="auto-next-wrap">
+            <input id="auto-next-toggle" type="checkbox" checked />
+            <span id="auto-next-label">Auto-send next batch</span>
+          </label>
+        </div>
+
+        <button id="btn-start-send" class="btn-start" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+          <span id="btn-start-text">Start Sending</span>
+        </button>
+
+        <div class="ready-actions">
+          <button id="btn-add-more" class="btn-outline" type="button">+ Add More Files</button>
+          <button id="btn-clear-queue" class="btn-outline danger" type="button">Clear Queue</button>
+        </div>
+      </section>
+
+      <!-- Real-Time Overall Progress Card (always visible) -->
+      <section id="total-progress-card" class="card progress-card idle">
+        <div class="progress-top">
+          <span id="total-status" class="progress-title">Ready to send</span>
+          <span id="total-percent" class="progress-pct">0%</span>
+        </div>
+        <div id="total-batch-info" class="progress-batch-info hidden"></div>
+        <div id="total-filename" class="progress-filename"></div>
+        <div class="progress-track">
+          <div id="total-bar" class="progress-fill" style="width: 0%"></div>
+        </div>
+        <div class="progress-bottom">
+          <span id="total-bytes">0 B / 0 B</span>
+          <span id="total-speed"></span>
+        </div>
+      </section>
+
+      <!-- Upload History / Active Batch Results List -->
+      <section id="queue-section" class="card queue-card hidden">
+        <div class="queue-header">
+          <div>
+            <h3 id="queue-title">Transfer List</h3>
+            <p id="queue-summary" class="queue-summary"></p>
+          </div>
+          <div class="queue-header-actions">
+            <button id="btn-show-failed" class="btn-show-failed hidden" type="button">Show Failed (0)</button>
+            <button id="btn-clear-list" class="clear-btn" type="button">Clear</button>
+          </div>
+        </div>
+        <div id="queue-list" class="queue-list"></div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <span id="mobile-footer">Direct local Wi-Fi transfer · Fast &amp; private</span>
+    </footer>
+  </div>
+
+  <!-- Failed Files Modal -->
+  <div id="failed-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="failed-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="failed-modal-title">Failed Transfers</h3>
+        <button id="btn-close-failed-x" class="modal-close-x" type="button" aria-label="Close">×</button>
+      </div>
+      <div id="failed-list" class="failed-list"></div>
+      <div class="modal-actions">
+        <button id="btn-retry-failed" class="btn-start modal-btn" type="button">Retry All Failed</button>
+        <button id="btn-close-failed" class="btn-outline modal-btn" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toast" class="toast"></div>
+
+  <script src="/shared/i18n.js?v=4.4"></script>
+  <script src="app.js?v=4.4"></script>
+</body>
+</html>
